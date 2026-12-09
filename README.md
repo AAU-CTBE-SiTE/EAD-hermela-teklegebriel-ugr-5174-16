@@ -1,37 +1,52 @@
-# Lab 10: Eureka + API Gateway + Customer / Order microservices
+# Lab 10: Config in Git, Eureka, API Gateway, Customer / Order / AI (Ollama) services
 
-| Service          | Port | Database / tech            | Eureka name        |
-|------------------|------|----------------------------|--------------------|
-| eureka-server    | 8761 | Eureka registry            | -                  |
-| api-gateway      | 8080 | Spring Cloud Gateway       | api-gateway        |
-| order-service    | 8081 | MongoDB `orderdb`          | order-service      |
-| customer-service | 8082 | MySQL `customerdb`         | customer-service   |
+| Service | Port | Data | Notes |
+|---|---|---|---|
+| config-server | 8888 | reads `config-repo/*.yml` | configuration management (files live in Git) |
+| eureka-server | 8761 | - | service discovery, dashboard at http://localhost:8761 |
+| order-service | 8081 | MongoDB `orderdb` | orders per customer |
+| customer-service | 8082 | MySQL `customerdb` | calls order-service through Eureka |
+| ai-service | 8083 | reads both services | Q&A with Ollama (llama3.2) |
+| api-gateway | 8080 | - | single entry point, routes `/<service-name>/**` |
 
-Versions: Spring Boot 3.5.15, Spring Cloud 2025.0.3, Java 17+.
-
-## Run order
+## Before you run
 1. Start MySQL and MongoDB.
-2. eureka-server -> order-service -> customer-service -> api-gateway.
-3. In the customer-service run configuration set the environment variable `DB_PASSWORD=<your mysql password>`.
-4. Open http://localhost:8761 and check that the three services are UP.
+2. Open `config-repo/customer-service.yml` and put YOUR MySQL root password in `password:`.
+3. Install Ollama (https://ollama.com), then: `ollama pull llama3.2` (Ollama must be running).
+4. Open the root `pom.xml` in IntelliJ (File > Open > choose `pom.xml` > Open as Project).
 
-## Test everything through the gateway (port 8080)
-- `GET http://localhost:8080/customer-service/customers`
-- `GET http://localhost:8080/order-service/orders`
-- `GET http://localhost:8080/order-service/orders/customer/101`  (customer 101 has 4 orders)
-- `GET http://localhost:8080/customer-service/customers/101/orders`  (customer + totalOrders + orders, customer-service calls order-service through Eureka)
-- Actuator: `GET http://localhost:8080/actuator/routes` (or `/actuator/gateway/routes`)
+## Run order (each is a main class)
+1. `ConfigServerApplication`
+2. `EurekaServerApplication`
+3. `OrderServiceApplication`
+4. `CustomerServiceApplication`
+5. `AiServiceApplication`
+6. `ApiGatewayApplication`
 
-Sample data: customers 101, 102, 103 are created by `customer-service/src/main/resources/data.sql`;
-orders are created by `DataSeeder` in order-service the first time the collection is empty.
+Check http://localhost:8761: order-service, customer-service, ai-service and api-gateway should be UP.
+Config check: http://localhost:8888/customer-service/default
 
-## Git (branch lab10)
+## Test through the gateway (Postman), all on port 8080
+- `GET /customer-service/customers`
+- `GET /customer-service/customers/101/orders` (how many orders and what customer 101 ordered)
+- `GET /order-service/orders/customer/102`
+- `GET /ai-service/ai/facts` (the data the AI sees, works without Ollama)
+- `GET /ai-service/ai/ask?question=How many orders does customer 101 order?`
+- `GET /ai-service/ai/ask?question=Who orders what?`
+- `GET /ai-service/ai/ask?question=Which customer ordered the most?`
+- `POST /ai-service/ai/ask` with body `{"question":"What did customer 102 order?"}`
+
+Sample data: customer 101 has 4 orders (Laptop, Mouse, Keyboard, Monitor), 102 ordered Samsung Galaxy x29, 103 ordered iPhone x2 and Charger x5.
+
+## Config from GitHub instead of the local folder
+After you push the `lab10` branch, run config-server with the VM option `-Dspring.profiles.active=git`.
+It then clones the `config-repo` folder from the `lab10` branch on GitHub (private repo: set `GIT_USER` and `GIT_TOKEN`).
+
+## Push
 ```
-cd lab10
 git init -b lab10
-git remote add origin git@github.com:AAU-CTBE-SiTE/EAD-hermela-teklegebriel-ugr-5174-16.git
 git add .
-git status
-git commit -m "Lab 10: Eureka server, API gateway, customer and order microservices"
+git commit -m "Lab 10: Eureka, API gateway, config server, Ollama AI service"
+git remote add origin git@github.com:AAU-CTBE-SiTE/EAD-hermela-teklegebriel-ugr-5174-16.git
 git push -u origin lab10
 ```

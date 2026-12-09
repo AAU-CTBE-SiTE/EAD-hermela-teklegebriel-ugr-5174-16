@@ -3,16 +3,18 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Aggregator only: open THIS pom in IntelliJ and all 5 services load as modules -->
+    <!-- Aggregator only: open THIS pom in IntelliJ and all 6 services load as modules -->
     <groupId>com.craft</groupId>
     <artifactId>lab10</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
     <modules>
+        <module>config-server</module>
         <module>eureka-server</module>
         <module>api-gateway</module>
         <module>customer-service</module>
         <module>order-service</module>
+        <module>ai-service</module>
     </modules>
 </project>
